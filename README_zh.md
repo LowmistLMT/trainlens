@@ -70,6 +70,27 @@ cp -R skills/trainlens .agents/skills/
 
 安装后可以用自然语言提问，例如「用 TrainLens 比较这三个 SFT 实验的 eval_loss，指出最佳 checkpoint 和出现梯度异常的训练步」。
 
+## 在新对话里接着做实验
+
+从 v0.2 开始，问「上次为什么暂停这个方向？」时，Codex 可以找回研究目标、实测结果、没跑赢的对照、决策和下一步建议。记录带日期和证据类型，关联文件发生变化时会提示复核。
+
+要在本机自动恢复，请把技能安装到 `~/.codex/skills/trainlens`，再把[连续跟进指令](skills/trainlens/assets/codex-memory.md)合并一次到生效的 [Codex 全局指令](https://developers.openai.com/codex/guides/agents-md/)中。Codex 会根据当前目录或项目名查找记录，在取得新结果或做出决策后保存简短摘要。匹配有歧义时返回空结果。执行依赖智能体遵循指令并能访问本地数据库，删除这段指令即可关闭自动跟进。
+
+下面的命令可以在仓库根目录用独立临时数据库体验一次跨进程恢复。
+
+```sh
+(
+  export TRAINLENS_HOME="$(mktemp -d)"
+  mem=skills/trainlens/scripts/memory.py
+  runs=skills/trainlens/assets/demo-logs/llm-sft
+  python3 -B -S "$mem" init --project sft-demo --root "$runs" --goal 'Minimize eval_loss'
+  python3 -B -S "$mem" snapshot --project sft-demo "$runs" --metric eval_loss
+  python3 -B -S "$mem" recall --cwd "$runs" --format md
+)
+```
+
+[实验记忆指南](skills/trainlens/references/memory.md)说明了如何记录自定义实验、追溯较早的尝试，以及区分待验证的建议与实测结果。
+
 ## 30 秒离线快速上手
 
 从仓库根目录开始。两组 Demo 各包含三次实验，直接运行，无需下载模型、数据集或启动训练。
@@ -201,10 +222,11 @@ python3 "$SCRIPTS/render_report.py" "$SEG" --metric mIoU --per-class --include-g
 - 本地脚本只读实验日志、配置与 checkpoint 元数据，不修改训练目录，也不启动、终止或重启训练进程。
 - 通过 SSH 采集只执行 GPU 查询与白名单文件读取。训练机无需安装 TrainLens。本地临时快照在退出时清理，指定 `--cache-dir` 可保留在独立缓存目录。
 - 实验报告默认输出到终端，显式传入 `--output` 时写入实验输入之外的 Markdown 或 HTML 文件。Git 对照只读仓库状态和提交记录。
+- 可选实验记忆默认保存在本机 `~/.trainlens/memory.sqlite3`，与实验目录分离。匹配到的摘要会进入智能体上下文。TrainLens 不会自行遍历聊天记录。
 
 ## 路线图
 
-v0.2 的候选方向包括通过 Webhook 分发异常、关联 Slurm 作业状态，以及扩展 DeepSpeed 的日志解析。
+后续候选方向包括检查对比实验中的混杂变量、通过 Webhook 分发异常、关联 Slurm 作业状态，以及扩展 DeepSpeed 日志解析。
 
 ## 测试与许可证
 

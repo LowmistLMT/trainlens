@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "trainlens"
-version = "0.1.0"
+version = "0.2.0"
 description = "Zero-intrusion, read-only AI training experiment ledger & root-cause lens for Coding Agents."
 readme = "README.md"
 license = {text = "MIT"}

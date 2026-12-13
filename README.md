@@ -68,6 +68,27 @@ cp -R skills/trainlens .agents/skills/
 
 Keep `SKILL.md`, `scripts/`, `references/` and `assets/` together. In Codex, try “Use $trainlens to compare the SFT runs by eval_loss and tell me which checkpoint to keep.” See the [skill instructions](skills/trainlens/SKILL.md), [Codex skills](https://developers.openai.com/codex/skills/), [Claude Code skills](https://code.claude.com/docs/en/skills), [Cursor skills](https://cursor.com/docs/skills), and [OpenCode skills](https://opencode.ai/docs/skills/).
 
+## Resume an experiment in a new chat
+
+With v0.2, a question like “Why did we pause this run?” can recover the project goal, last verified result, failed control, decision and proposed next step. Each entry carries its date and evidence type. A changed source triggers a warning.
+
+For automatic recovery on this machine, install the skill at `~/.codex/skills/trainlens` and merge [the continuity block](skills/trainlens/assets/codex-memory.md) once into your active [global Codex instructions](https://developers.openai.com/codex/guides/agents-md/). Codex can then look up the working directory or a project name and save brief updates after substantive work. An ambiguous match returns no project data. This is agent-directed and requires access to the local store. Removing the block turns off the automatic workflow.
+
+To try the same workflow from the repository root with an isolated demo store, run
+
+```sh
+(
+  export TRAINLENS_HOME="$(mktemp -d)"
+  mem=skills/trainlens/scripts/memory.py
+  runs=skills/trainlens/assets/demo-logs/llm-sft
+  python3 -B -S "$mem" init --project sft-demo --root "$runs" --goal 'Minimize eval_loss'
+  python3 -B -S "$mem" snapshot --project sft-demo "$runs" --metric eval_loss
+  python3 -B -S "$mem" recall --cwd "$runs" --format md
+)
+```
+
+Use [the memory guide](skills/trainlens/references/memory.md) to record custom experiments, inspect earlier attempts, and distinguish a proposed follow-up from a measured result.
+
 ## 30-second offline quickstart
 
 Run these commands from the repository root. Both bundled datasets contain three runs. The scan, comparison, diagnosis and SSH commands default to one JSON line with `schema_version`, `tool`, `ok`, `summary`, `data` and `warnings`. Choose `--format md` for tables or `--pretty` for indented JSON.
@@ -198,11 +219,11 @@ See the [format reference](skills/trainlens/references/log-formats.md) for file 
 
 ## Safety
 
-The inspection commands open experiment logs and checkpoint metadata for reading. SSH runs a fixed GPU query and an allowlisted file reader. Training processes, checkpoints and training code remain under the operator's control. Git provenance uses read-only repository queries. Files created by TrainLens are local snapshots and explicitly requested reports outside the experiment inputs.
+The inspection commands open experiment logs and checkpoint metadata for reading. SSH runs a fixed GPU query and an allowlisted file reader. Training processes, checkpoints and training code remain under the operator's control. Git provenance uses read-only repository queries. Reports, snapshots and optional project memory stay outside experiment inputs. The default memory store is a local SQLite file at `~/.trainlens/memory.sqlite3`. A matching summary becomes part of the agent's context. TrainLens does not crawl chat history.
 
 ## Roadmap
 
-Candidates for v0.2 include opt-in webhook notifications and Slurm / DeepSpeed log support.
+Future candidates include checks for confounded comparisons, opt-in webhook notifications and Slurm / DeepSpeed log support.
 
 ## Tests and license
 
